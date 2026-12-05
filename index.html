@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IQ SHYN</title>
+<style>
+:root{--a:#1b2a6b;--b:#ffc93c;--bg:#f5f6fb;--c:#fff;--t:#15192e;--m:#6b708a}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1230;--c:#171d47;--t:#eef0fa;--m:#a3a9cc}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--a);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:22px;letter-spacing:.5px}header b i{color:var(--b);font-style:normal}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--c)}
+nav button{border:0;background:none;color:var(--m);padding:8px 14px;border-radius:99px;font:inherit;white-space:nowrap}
+nav button.on{background:var(--a);color:#fff}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--c);border-radius:14px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 10px}h3{margin:0 0 4px}small{color:var(--m)}
+input,select,textarea{width:100%;padding:11px;margin:5px 0;border:1.5px solid #c9cde0;border-radius:10px;font:inherit;background:var(--c);color:var(--t)}
+button.p{background:var(--b);color:var(--a);border:0;padding:11px 18px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;margin-top:6px}
+button.o{display:block;width:100%;text-align:left;background:none;border:1.5px solid #c9cde0;color:var(--t);padding:10px;border-radius:10px;margin:5px 0;font:inherit}
+.big{font-size:56px;font-weight:800;color:var(--a);text-align:center;font-variant-numeric:tabular-nums}
+@media(prefers-color-scheme:dark){.big{color:var(--b)}}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;text-align:left;border-bottom:1px solid #8884}
+img.a{max-width:100%;border-radius:10px}
+</style></head><body>
+<header><b>IQ <i>SHYN</i></b><span id="who"></span></header>
+<nav id="nav"></nav><main id="v"></main>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,getDoc,getDocs,setDoc,addDoc,updateDoc,collection,query,where,orderBy,limit,increment,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// 1) Firebase Console > Project settings > Your apps > Web: осы мәндерді қой
+const cfg={apiKey:"AIzaSyD8ynYaQ1BQnHRjKcsDSiBf4M6yUdSrU4o",authDomain:"iq-shyn.firebaseapp.com",projectId:"iq-shyn",appId:"1:225527148634:web:f324c19e84341c8c182863"};
+const auth=getAuth(initializeApp(cfg)),db=getFirestore();
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const REG="Астана,Алматы қ.,Шымкент,Абай,Ақмола,Ақтөбе,Алматы,Атырау,Шығыс Қазақстан,Жамбыл,Жетісу,Батыс Қазақстан,Қарағанды,Қостанай,Қызылорда,Маңғыстау,Павлодар,Солтүстік Қазақстан,Түркістан,Ұлытау".split(",");
+const opt=a=>a.map(x=>`<option>${esc(x)}</option>`).join("");
+const fmt=s=>`${Math.floor(s/3600)}с ${String(Math.floor(s%3600/60)).padStart(2,"0")}м`;
+const list=async(c,...q)=>(await getDocs(query(collection(db,c),...q))).docs.map(d=>({id:d.id,...d.data()}));
+let me,admin=false,prof,tab="plan",reg=false,tick;
+const img=f=>new Promise(r=>{if(!f)return r("");const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.6))};i.src=URL.createObjectURL(f)});
+const val=id=>$("#"+id)?.value.trim();
+
+onAuthStateChanged(auth,async u=>{me=u;if(!u)return authView();if(reg)return;
+ admin=(await getDoc(doc(db,"admins",u.uid))).exists();
+ prof=(await getDoc(doc(db,"users",u.uid))).data();render()});
+
+function authView(login=true){$("#nav").innerHTML="";$("#who").innerHTML="";
+ $("#v").innerHTML=`<div class="card"><h2>${login?"Кіру":"Тіркелу"}</h2>
+ ${login?"":`<input id="n" placeholder="Толық аты-жөні"><input id="s" placeholder="Таңдау пәні"><select id="r">${opt(REG)}</select><input id="w" placeholder="WhatsApp нөмірі (+7...)">`}
+ <input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Құпиясөз (6+ таңба)">
+ <button class="p" onclick="${login?"go()":"signup()"}">${login?"Кіру":"Тіркелу"}</button>
+ <p><small>${login?"Аккаунт жоқ па?":"Аккаунт бар ма?"}</small> <a href="#" onclick="authView(${!login});return false">${login?"Тіркелу":"Кіру"}</a></p><p id="err" style="color:#d33"></p></div>`}
+const err=e=>$("#err").textContent=({"auth/invalid-credential":"Email немесе құпиясөз қате","auth/email-already-in-use":"Бұл email тіркелген","auth/weak-password":"Құпиясөз тым қысқа"})[e.code]||e.message;
+async function go(){try{await signInWithEmailAndPassword(auth,val("e"),val("p"))}catch(e){err(e)}}
+async function signup(){const d={name:val("n"),subject:val("s"),region:val("r"),wa:val("w")};
+ if(Object.values(d).some(x=>!x))return $("#err").textContent="Барлық өрісті толтыр";
+ try{reg=true;const c=await createUserWithEmailAndPassword(auth,val("e"),val("p"));
+  await setDoc(doc(db,"users",c.user.uid),d);
+  await setDoc(doc(db,"board",c.user.uid),{name:d.name,subject:d.subject,taskPts:0,quizPts:0,sec:0});
+  reg=false;me=c.user;prof=d;admin=false;render()}catch(e){reg=false;err(e)}}
+
+function render(){$("#who").innerHTML=`${esc(prof?.name||"Админ")} <a href="#" style="color:var(--b)" onclick="signOut_();return false">шығу</a>`;
+ const T=[["plan","Жоспар"],["tasks","Тапсырма"],["quiz","Куиз"],["timer","Таймер"],["rate","Рейтинг"],...(admin?[["admin","Админ"]]:[])];
+ $("#nav").innerHTML=T.map(([k,n])=>`<button class="${k==tab?"on":""}" onclick="show('${k}')">${n}</button>`).join("");
+ clearInterval(tick);({plan,tasks,quiz,timer,rate,admin:adminV})[tab]()}
+const show=k=>{tab=k;render()};const out=v=>$("#v").innerHTML=v;
+
+async function plan(){const p=await list("plans",orderBy("created","desc"),limit(15));
+ out(`<h2>Бүгін не істеу керек</h2>`+(p.map(x=>`<div class="card"><small>${esc(x.date)}</small><p>${esc(x.text).replace(/\n/g,"<br>")}</p></div>`).join("")||"<p>Жоспар әлі жарияланған жоқ.</p>"))}
+
+async function tasks(){const[t,s]=await Promise.all([list("tasks",orderBy("created","desc")),list("submissions",where("uid","==",me.uid))]);
+ const m=Object.fromEntries(s.map(x=>[x.taskId,x]));
+ out(`<h2>Тапсырмалар</h2>`+(t.map(x=>{const r=m[x.id];return`<div class="card"><small>${esc(x.subject)} · ${x.max} балл</small><h3>${esc(x.title)}</h3><p>${esc(x.text).replace(/\n/g,"<br>")}</p>`+
+  (r?`<b>${r.score==null?"Тексерілуде…":`Баллың: ${r.score} / ${x.max}`}</b>`:`<textarea id="t${x.id}" placeholder="Жауабың"></textarea><input id="f${x.id}" type="file" accept="image/*"><button class="p" onclick="submit('${x.id}')">Жіберу</button>`)+`</div>`}).join("")||"<p>Тапсырма жоқ.</p>"))}
+async function submit(id){const t=(await getDoc(doc(db,"tasks",id))).data();
+ await setDoc(doc(db,"submissions",id+"_"+me.uid),{uid:me.uid,name:prof.name,taskId:id,title:t.title,max:t.max,text:val("t"+id),img:await img($("#f"+id).files[0]),score:null,created:serverTimestamp()});tasks()}
+
+async function quiz(){const[q,r]=await Promise.all([list("quizzes",orderBy("created","desc")),list("qresults",where("uid","==",me.uid))]);
+ const m=Object.fromEntries(r.map(x=>[x.qid,x]));
+ out(`<h2>Куиз</h2>`+(q.map(x=>`<div class="card"><small>${esc(x.subject)} · ${x.pts} балл</small><h3>${esc(x.q)}</h3>`+
+  (m[x.id]?`<b>${m[x.id].ok?"✓ Дұрыс":"✗ Қате. Дұрысы: "+esc(x.opts[x.ans])}</b>`:x.opts.map((o,i)=>`<button class="o" onclick="answer('${x.id}',${i})">${esc(o)}</button>`).join(""))+`</div>`).join("")||"<p>Куиз жоқ.</p>"))}
+async function answer(id,i){const x=(await getDoc(doc(db,"quizzes",id))).data(),ok=i==x.ans;
+ await setDoc(doc(db,"qresults",id+"_"+me.uid),{uid:me.uid,qid:id,ok});
+ if(ok)await updateDoc(doc(db,"board",me.uid),{quizPts:increment(x.pts)});quiz()}
+
+async function timer(){const[s,st]=await Promise.all([list("subjects"),list("study",where("uid","==",me.uid))]);
+ const run=JSON.parse(localStorage.run||"null"),tot=st.reduce((a,x)=>a+x.sec,0);
+ out(`<div class="card"><div class="big" id="clk">0:00:00</div>`+(run?`<p style="text-align:center">${esc(run.subj)}</p><button class="p" style="width:100%" onclick="stop()">Тоқтату</button>`:
+  `<select id="sb">${opt(s.map(x=>x.name))}</select><button class="p" style="width:100%" onclick="start()">Бастау</button>`)+`</div>
+ <div class="card"><h3>Жалпы: ${fmt(tot)}</h3><table>${st.map(x=>`<tr><td>${esc(x.subject)}</td><td>${fmt(x.sec)}</td></tr>`).join("")}</table></div>`);
+ if(run)tick=setInterval(()=>{const d=Math.floor((Date.now()-run.t0)/1e3);$("#clk").textContent=`${Math.floor(d/3600)}:${String(Math.floor(d%3600/60)).padStart(2,"0")}:${String(d%60).padStart(2,"0")}`},500)}
+const start=()=>{if(val("sb")){localStorage.run=JSON.stringify({subj:val("sb"),t0:Date.now()});timer()}};
+async function stop(){const r=JSON.parse(localStorage.run),sec=Math.floor((Date.now()-r.t0)/1e3);localStorage.removeItem("run");
+ const ref=doc(db,"study",me.uid+"_"+r.subj);
+ await setDoc(ref,{uid:me.uid,subject:r.subj,sec:increment(sec)},{merge:true});
+ await updateDoc(doc(db,"board",me.uid),{sec:increment(sec)});timer()}
+
+async function rate(){const b=await list("board");const row=(a,f)=>`<table>${a.slice(0,50).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}<br><small>${esc(x.subject)}</small></td><td><b>${f(x)}</b></td></tr>`).join("")}</table>`;
+ const P=x=>x.taskPts+x.quizPts;
+ out(`<div class="card"><h2>Балл рейтингі</h2>${row([...b].sort((a,c)=>P(c)-P(a)),P)}</div><div class="card"><h2>Оқу уақыты рейтингі</h2>${row([...b].sort((a,c)=>c.sec-a.sec),x=>fmt(x.sec))}</div>`)}
+
+async function adminV(){const[sub,u]=await Promise.all([list("submissions",where("score","==",null)),list("users")]);
+ const f=(id,ph)=>`<input id="${id}" placeholder="${ph}">`;
+ out(`<div class="card"><h3>Пән қосу</h3>${f("a1","Пән атауы")}<button class="p" onclick="add('subjects',{name:val('a1')})">Қосу</button></div>
+ <div class="card"><h3>Бүгінгі жоспар</h3><textarea id="a2" placeholder="Бүгін не істеу керек"></textarea><button class="p" onclick="add('plans',{text:val('a2'),date:new Date().toLocaleDateString('kk')})">Жариялау</button></div>
+ <div class="card"><h3>Тапсырма</h3>${f("a3","Пән")}${f("a4","Атауы")}<textarea id="a5" placeholder="Шарты"></textarea>${f("a6","Максимал балл")}<button class="p" onclick="add('tasks',{subject:val('a3'),title:val('a4'),text:val('a5'),max:+val('a6')})">Жариялау</button></div>
+ <div class="card"><h3>Куиз сұрағы</h3>${f("b1","Пән")}${f("b2","Сұрақ")}${f("b3","Жауап 1")}${f("b4","Жауап 2")}${f("b5","Жауап 3")}${f("b6","Жауап 4")}${f("b7","Дұрыс жауап нөмірі (1-4)")}${f("b8","Балл")}
+ <button class="p" onclick="add('quizzes',{subject:val('b1'),q:val('b2'),opts:[val('b3'),val('b4'),val('b5'),val('b6')],ans:+val('b7')-1,pts:+val('b8')})">Қосу</button></div>
+ <h2>Тексеру (${sub.length})</h2>`+sub.map(x=>`<div class="card"><b>${esc(x.name)}</b> · ${esc(x.title)}<p>${esc(x.text)}</p>${x.img?`<img class="a" src="${x.img}">`:""}
+ <input id="g${x.id}" type="number" placeholder="Балл (макс ${x.max})"><button class="p" onclick="grade('${x.id}','${x.uid}')">Баға қою</button></div>`).join("")+
+ `<h2>Оқушылар (${u.length})</h2><div class="card"><table>${u.map(x=>`<tr><td>${esc(x.name)}<br><small>${esc(x.subject)} · ${esc(x.region)}</small></td><td>${esc(x.wa)}</td></tr>`).join("")}</table></div>`)}
+async function add(c,d){if(Object.values(d).some(x=>!x&&x!==0))return alert("Өрісті толтыр");await addDoc(collection(db,c),{...d,created:serverTimestamp()});adminV()}
+async function grade(id,uid){const s=+val("g"+id);await updateDoc(doc(db,"submissions",id),{score:s});await updateDoc(doc(db,"board",uid),{taskPts:increment(s)});adminV()}
+Object.assign(window,{go,signup,authView,show,submit,answer,start,stop,add,grade,val,signOut_:()=>signOut(auth)});
+</script></body></html>
